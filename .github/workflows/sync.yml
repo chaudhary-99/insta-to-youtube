@@ -1,0 +1,100 @@
+name: Reels to Shorts
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17,47 * * * *" # Every 30 minutes; GitHub may start it late
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reels-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Manual runs are allowed for the first private upload test.
+    # Scheduled runs stay disabled until SYNC_ENABLED=true is set in Actions variables.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.SYNC_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check required secrets
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          IG_SESSION_ID: ${{ secrets.IG_SESSION_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_ACCOUNT_ID: ${{ vars.IG_ACCOUNT_ID }}
+        run: |
+          for name in YOUTUBE_CLIENT_ID YOUTUBE_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          if [ -z "$IG_ACCESS_TOKEN" ] && [ -z "$IG_SESSION_ID" ]; then
+            echo "::error::Missing Instagram credential (IG_ACCESS_TOKEN or IG_SESSION_ID)"
+            exit 1
+          fi
+          if [ -n "$IG_ACCESS_TOKEN" ] && [ -z "$IG_ACCOUNT_ID" ]; then
+            echo "::error::Missing Actions variable IG_ACCOUNT_ID for Meta Unified Login"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Ensure ffprobe is installed for Shorts duration checks
+        run: |
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          command -v ffprobe
+          ffprobe -version | head -n 1
+
+      - name: Sync Instagram Reels to YouTube Shorts
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          IG_SESSION_ID: ${{ secrets.IG_SESSION_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_ACCOUNT_ID: ${{ vars.IG_ACCOUNT_ID }}
+          YOUTUBE_EXPECTED_CHANNEL_ID: ${{ vars.YOUTUBE_EXPECTED_CHANNEL_ID }}
+        run: python main.py sync
+
+      # Runs even if the step above failed or timed out. Otherwise Reels that were
+      # already uploaded would be forgotten and uploaded again.
+      - name: Commit sync state
+        if: ${{ always() && steps.checkout.outcome == 'success' }}
+        run: |
+          git config user.name "chaudhary-99"
+          git config user.email "113928981+chaudhary-99@users.noreply.github.com"
+          git add data/synced.json
+          if ! git diff --staged --quiet; then
+            git commit -m "sync: update reel history [skip ci]"
+            for attempt in 1 2 3; do
+              if git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"; then
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "::error::Could not save the reel history"
+            exit 1
+          fi
