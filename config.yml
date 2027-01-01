@@ -7,7 +7,7 @@ instagram:
 
 youtube:
   category_id: "22"         # 22 = People & Blogs
-  privacy_status: "private" # Change to "public" after the first test works
+  privacy_status: "public"  # public, unlisted or private
   default_language: "en"
   title_prefix: ""
   title_suffix: ""
