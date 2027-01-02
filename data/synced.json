@@ -41,7 +41,35 @@
       "youtube_id": "04Wk77T1cUk",
       "title": "A day at Amazon | Office Vlog",
       "synced_at": "2027-01-01T22:15:48.134072+00:00"
+    },
+    {
+      "shortcode": "Dg4cYCkTZiX",
+      "youtube_id": "IwNc9gHO7HM",
+      "title": "Office Vlog | Team lunch at Amazon",
+      "synced_at": "2027-01-02T02:43:39.044221+00:00"
+    },
+    {
+      "shortcode": "Dg7BbsphHb6",
+      "youtube_id": "bO8mzJrdZYM",
+      "title": "Christmas at Amazon \u2728\ud83c\udf89",
+      "synced_at": "2027-01-02T02:43:45.775247+00:00"
+    },
+    {
+      "shortcode": "Dg7B0wGhOi9",
+      "youtube_id": "lL9xAoMrDkA",
+      "title": "Christmas at Amazon \u2728\ud83c\udf89",
+      "synced_at": "2027-01-02T02:43:51.202516+00:00"
     }
   ],
-  "last_sync": "2027-01-01T22:15:48.134146+00:00"
+  "last_sync": "2027-01-02T02:43:57.099716+00:00",
+  "failed_reels": {
+    "DhDKqfNT84G": {
+      "attempts": 1,
+      "last_attempt": "2027-01-02T02:43:54.302478+00:00"
+    },
+    "DhImE0ozphI": {
+      "attempts": 1,
+      "last_attempt": "2027-01-02T02:43:57.099631+00:00"
+    }
+  }
 }
